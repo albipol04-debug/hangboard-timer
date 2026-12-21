@@ -1,0 +1,15 @@
+{
+  "name": "Hang Timer · Temporizador de suspensiones",
+  "short_name": "Hang Timer",
+  "description": "Temporizador de suspensiones para escalada: series, repeticiones y modo una mano.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0e0f",
+  "theme_color": "#0e0e0f",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
