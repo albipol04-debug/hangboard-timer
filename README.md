@@ -9,7 +9,7 @@ Temporizador de suspensiones para escalada (hangboard / regleta). Es una web ins
 - **Modo una mano**: cada repetición se hace primero con la **mano derecha**, luego hay un **cambio de mano** configurable (3 s por defecto) y después la **mano izquierda**. Cuenta como una sola repetición. La pantalla muestra una mano grande con la letra D o I.
 - **Pantalla de entreno**: fase actual a todo color, cuenta atrás grande, tiempo total restante, fase siguiente, repeticiones y series restantes, barra de progreso.
 - **Controles**: pausar/seguir tocando la pantalla, ir a la fase anterior o a la siguiente, repetir al terminar. Teclado: espacio (pausa), ← → (anterior/siguiente), Esc (salir).
-- **Avisos**: pitido al cambiar de fase, pitidos en los 3 últimos segundos, voz opcional que anuncia cada fase, vibración y pantalla siempre encendida. Todo se configura en Ajustes.
+- **Avisos**: pitido al cambiar de fase, pitidos de cuenta atrás antes de colgar (de 3 a 30 s de antelación, 5 por defecto) y en los 3 últimos segundos de las demás fases, voz opcional que anuncia cada fase, vibración y pantalla siempre encendida. Todo se configura en Ajustes.
 
 ## Probarla en local
 

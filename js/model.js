@@ -150,6 +150,19 @@ export function buildSequence(t) {
   return steps;
 }
 
+/** Límites de la antelación configurable de los pitidos antes de colgar. */
+export const LEAD_MIN = 3;
+export const LEAD_MAX = 30;
+
+/**
+ * ¿Suena el pitido de cuenta atrás cuando quedan `sec` segundos de `step`?
+ * Antes de una fase de trabajo se avisa con `lead` segundos; en el resto, con 3.
+ */
+export function countdownBeeps(sec, step, next, lead) {
+  const from = next?.kind === 'work' && step.kind !== 'work' ? lead : 3;
+  return sec >= 1 && sec <= from && sec < step.duration;
+}
+
 export const totalDuration = t => buildSequence(t).reduce((a, s) => a + s.duration, 0);
 
 export function summary(t) {

@@ -6,7 +6,8 @@ const SETTINGS_KEY = 'hangtimer.settings.v1';
 export const DEFAULT_SETTINGS = {
   muted: false,     // silencio general (botón del altavoz en la pantalla del temporizador)
   sound: true,      // pitido al cambiar de fase
-  countdown: true,  // pitidos en los 3 últimos segundos
+  countdown: true,  // pitidos de cuenta atrás al final de cada fase
+  leadSecs: 5,      // segundos de antelación de esos pitidos antes de colgar
   voice: false,     // anunciar cada fase en voz alta
   vibrate: true,
   wakeLock: true,   // mantener la pantalla encendida

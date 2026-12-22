@@ -1,7 +1,7 @@
 import { loadTimers, saveTimers, loadSettings, saveSettings } from './storage.js';
 import {
   buildSequence, totalDuration, summary, fmt, fmtShort, uid, newInterval, newBlock, newTimer,
-  COLORS, PALETTE, DEFAULT_NAMES, textOn,
+  COLORS, PALETTE, DEFAULT_NAMES, textOn, countdownBeeps, LEAD_MIN, LEAD_MAX,
 } from './model.js';
 import { Runner } from './runner.js';
 import * as sound from './sound.js';
@@ -145,13 +145,26 @@ function openSettings() {
     <h3>AJUSTES</h3>
     <div>
       ${row('sound', 'Sonido', 'Pitido al cambiar de fase')}
-      ${row('countdown', 'Cuenta atrás', 'Pitidos en los 3 últimos segundos')}
+      ${row('countdown', 'Cuenta atrás', 'Pitidos antes de que acabe cada fase')}
+      <div class="toggle-row static"><span><b>Avisar antes de colgar</b><small>Segundos de pitidos antes de empezar</small></span>
+        <div class="stepper">
+          <button data-act="lead" data-d="-1" aria-label="Menos segundos">−</button>
+          <output id="leadOut">${settings.leadSecs}s</output>
+          <button data-act="lead" data-d="1" aria-label="Más segundos">+</button>
+        </div></div>
       ${row('voice', 'Voz', 'Anuncia cada fase en voz alta')}
       ${row('vibrate', 'Vibración', 'Vibra al cambiar de fase (Android)')}
       ${row('wakeLock', 'Pantalla encendida', 'Evita que se apague mientras entrenas')}
     </div>
     <div class="modal-actions"><button class="btn primary" data-act="close">LISTO</button></div>`, {
-    onClick: act => act === 'close' && closeModal(),
+    onClick(act, b, root) {
+      if (act === 'close') return closeModal();
+      if (act === 'lead') {
+        settings.leadSecs = clamp(settings.leadSecs + +b.dataset.d, LEAD_MIN, LEAD_MAX);
+        saveSettings(settings);
+        root.querySelector('#leadOut').textContent = `${settings.leadSecs}s`;
+      }
+    },
     onMount: root => root.addEventListener('change', e => {
       const k = e.target.dataset.k;
       if (!k) return;
@@ -566,7 +579,8 @@ function renderRun(id) {
     onTick: paint,
     onStep: announce,
     onSecond: (sec, step) => {
-      if (!settings.muted && settings.sound && settings.countdown && sec >= 1 && sec <= 3 && sec < step.duration) sound.tick();
+      if (!settings.muted && settings.sound && settings.countdown
+        && countdownBeeps(sec, step, runner.nextStep, settings.leadSecs)) sound.tick();
     },
     onFinish: () => {
       if (!settings.muted) {
