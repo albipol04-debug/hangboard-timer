@@ -71,7 +71,7 @@ export function finish() {
   [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.14, i === 3 ? 0.6 : 0.3, 0.4, 'triangle'));
 }
 
-export function speak(text) {
+export function speak(text, pitch = 1) {
   if (!('speechSynthesis' in window)) return;
   const ss = window.speechSynthesis;
   ss.cancel();
@@ -80,6 +80,7 @@ export function speak(text) {
   voice ??= ss.getVoices().find(v => v.lang?.toLowerCase().startsWith('es')) || null;
   if (voice) u.voice = voice;
   u.rate = 1.05;
+  u.pitch = pitch;
   ss.speak(u);
 }
 

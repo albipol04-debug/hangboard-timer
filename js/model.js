@@ -163,6 +163,15 @@ export function countdownBeeps(sec, step, next, lead) {
   return sec >= 1 && sec <= from && sec < step.duration;
 }
 
+/** Convierte el texto de Ajustes en lista: un insulto por línea, sin líneas vacías ni comentarios (#). */
+export const parseInsults = text => text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+
+/** Insulto al azar, sin repetir el anterior si hay más de uno. */
+export function pickInsult(list, last = '') {
+  const pool = list.length > 1 ? list.filter(x => x !== last) : list;
+  return pool[Math.floor(Math.random() * pool.length)] ?? '';
+}
+
 export const totalDuration = t => buildSequence(t).reduce((a, s) => a + s.duration, 0);
 
 export function summary(t) {

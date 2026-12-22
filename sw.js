@@ -3,7 +3,7 @@
 // Fuentes de Google: primero la copia guardada.
 const CACHE = 'hangtimer-v1';
 const SHELL = [
-  './', './index.html', './css/styles.css', './manifest.webmanifest', './icons/icon.svg',
+  './', './index.html', './css/styles.css', './manifest.webmanifest', './icons/icon.svg', './insultos.txt',
   './js/app.js', './js/model.js', './js/runner.js', './js/sound.js', './js/storage.js',
 ];
 
@@ -36,7 +36,8 @@ self.addEventListener('fetch', e => {
       return res;
     }
     try {
-      const res = await fetch(req);
+      // no-cache: revalida siempre, para no mezclar archivos de versiones distintas.
+      const res = await fetch(req, { cache: 'no-cache' });
       if (res.ok) cache.put(req, res.clone());
       return res;
     } catch {

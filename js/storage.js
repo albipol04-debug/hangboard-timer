@@ -11,6 +11,8 @@ export const DEFAULT_SETTINGS = {
   voice: false,     // anunciar cada fase en voz alta
   vibrate: true,
   wakeLock: true,   // mantener la pantalla encendida
+  devil: false,     // modo diablo: añade un insulto aleatorio al anunciar cada fase
+  insults: null,    // lista propia escrita en Ajustes; null = usar insultos.txt
 };
 
 export function loadTimers() {
@@ -32,7 +34,9 @@ export function saveTimers(timers) {
 
 export function loadSettings() {
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+    const s = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+    if (!Array.isArray(s.insults)) s.insults = null;
+    return s;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

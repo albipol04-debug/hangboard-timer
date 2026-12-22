@@ -2,6 +2,7 @@ import { loadTimers, saveTimers, loadSettings, saveSettings } from './storage.js
 import {
   buildSequence, totalDuration, summary, fmt, fmtShort, uid, newInterval, newBlock, newTimer,
   COLORS, PALETTE, DEFAULT_NAMES, textOn, countdownBeeps, LEAD_MIN, LEAD_MAX,
+  parseInsults, pickInsult,
 } from './model.js';
 import { Runner } from './runner.js';
 import * as sound from './sound.js';
@@ -17,6 +18,11 @@ let runner = null;
 let runCtl = null;     // acciones de la pantalla de temporizador (para el teclado)
 let autostart = false;
 let wakeLock = null;
+
+// Insultos del modo diablo: los de insultos.txt, salvo que se haya escrito una lista propia en Ajustes.
+let fileInsults = [];
+fetch('./insultos.txt').then(r => (r.ok ? r.text() : '')).then(txt => { fileInsults = parseInsults(txt); }).catch(() => {});
+const insultList = () => settings.insults ?? fileInsults;
 
 const PRESETS = [3, 5, 7, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300];
 
@@ -155,10 +161,13 @@ function openSettings() {
       ${row('voice', 'Voz', 'Anuncia cada fase en voz alta')}
       ${row('vibrate', 'Vibración', 'Vibra al cambiar de fase (Android)')}
       ${row('wakeLock', 'Pantalla encendida', 'Evita que se apague mientras entrenas')}
+      ${row('devil', '😈 Modo diablo', 'Te insulta en cada fase, con voz y en pantalla')}
+      <button class="btn wide" data-act="insults">${I.edit} LISTA DE INSULTOS (${insultList().length})</button>
     </div>
     <div class="modal-actions"><button class="btn primary" data-act="close">LISTO</button></div>`, {
     onClick(act, b, root) {
       if (act === 'close') return closeModal();
+      if (act === 'insults') return openInsults();
       if (act === 'lead') {
         settings.leadSecs = clamp(settings.leadSecs + +b.dataset.d, LEAD_MIN, LEAD_MAX);
         saveSettings(settings);
@@ -171,6 +180,27 @@ function openSettings() {
       settings[k] = e.target.checked;
       saveSettings(settings);
     }),
+  });
+}
+
+function openInsults() {
+  openModal(`
+    <h3>😈 LISTA DE INSULTOS</h3>
+    <p class="hint">Escribe uno por línea. Saldrán al azar, por ejemplo: «Prepárate, maldito inútil». Los cambios solo se guardan en este dispositivo; si la dejas vacía vuelve la lista original.</p>
+    <textarea class="insults-input" rows="10" aria-label="Lista de insultos" placeholder="maldito inútil">${esc(insultList().join('\n'))}</textarea>
+    <div class="modal-actions">
+      <button class="btn" data-act="close">CANCELAR</button>
+      <button class="btn primary" data-act="ok">GUARDAR</button>
+    </div>`, {
+    onClick(act, b, root) {
+      if (act === 'ok') {
+        const list = parseInsults(root.querySelector('textarea').value);
+        // Vacía o igual que insultos.txt: se sigue usando el archivo.
+        settings.insults = list.length && list.join('\n') !== fileInsults.join('\n') ? list : null;
+        saveSettings(settings);
+      }
+      openSettings();
+    },
   });
 }
 
@@ -488,6 +518,7 @@ function renderRun(id) {
       <div class="hands">${handBadge('R')}<span class="hands-arrow">${svg('<path d="M4 12h15M13 6l6 6-6 6"/>')}</span>${handBadge('L')}</div>
       <div class="run-phase" id="rPhase"></div>
       <div class="run-time" id="rTime"></div>
+      <div class="run-insult" id="rInsult"></div>
       <div class="run-meta" id="rMeta"></div>
       <div class="run-progress"><i id="rBar"></i></div>
     </section>
@@ -508,11 +539,13 @@ function renderRun(id) {
 
   const $ = s => $app.querySelector(s);
   const el = {
-    run: $('#run'), main: $('#rMain'), hint: $('#rHint'), phase: $('#rPhase'), time: $('#rTime'), meta: $('#rMeta'),
+    run: $('#run'), main: $('#rMain'), hint: $('#rHint'), phase: $('#rPhase'), time: $('#rTime'), meta: $('#rMeta'), insult: $('#rInsult'),
     bar: $('#rBar'), next: $('#rNext'), nextName: $('#rNextName'), nextTime: $('#rNextTime'),
     reps: $('#rReps'), series: $('#rSeries'), play: $('#rPlay'), total: $('#rTotal'), mute: $('#rMute'),
   };
   let playState = '';
+  let insult = '';
+  let insultStep = null;  // paso al que pertenece el insulto actual
 
   const metaText = st => {
     if (st.kind === 'prepare' || st.kind === 'cooldown') return '';
@@ -537,6 +570,7 @@ function renderRun(id) {
     el.phase.textContent = fin ? '¡Terminado!' : st.name;
     el.time.textContent = fin ? fmt(total) : fmt(Math.ceil(r.remaining / 1000));
     el.meta.textContent = fin ? 'BUEN TRABAJO' : metaText(st);
+    el.insult.textContent = insultStep === (fin ? 'fin' : st) ? insult : '';
     el.bar.style.transform = `scaleX(${fin ? 1 : 1 - r.remaining / (st.duration * 1000)})`;
 
     if (nx && !fin) {
@@ -567,11 +601,17 @@ function renderRun(id) {
     el.mute.innerHTML = settings.muted ? I.soundOff : I.soundOn;
   }
 
+  // En modo diablo habla siempre (salvo silencio), con voz más grave y un insulto al azar.
+  function say(text, step) {
+    insult = settings.devil ? pickInsult(insultList(), insult) : '';
+    insultStep = step;
+    if (settings.muted || !(settings.voice || settings.devil)) return;
+    sound.speak(insult ? `${text}, ${insult}` : text, settings.devil ? 0.6 : 1);
+  }
+
   function announce(step) {
-    if (!settings.muted) {
-      if (settings.sound) sound.phase(step.kind);
-      if (settings.voice) sound.speak(step.name);
-    }
+    if (!settings.muted && settings.sound) sound.phase(step.kind);
+    say(step.name, step);
     if (settings.vibrate && navigator.vibrate) navigator.vibrate(step.kind === 'work' ? [350] : [120, 80, 120]);
   }
 
@@ -583,10 +623,9 @@ function renderRun(id) {
         && countdownBeeps(sec, step, runner.nextStep, settings.leadSecs)) sound.tick();
     },
     onFinish: () => {
-      if (!settings.muted) {
-        if (settings.sound) sound.finish();
-        if (settings.voice) sound.speak('Entrenamiento terminado');
-      }
+      if (!settings.muted && settings.sound) sound.finish();
+      say('Entrenamiento terminado', 'fin');
+      paint();
       if (settings.vibrate && navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 500]);
       releaseWake();
     },

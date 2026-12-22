@@ -205,6 +205,13 @@ button.row:active { background: var(--surface-2); }
 .chip { height: 34px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); font-family: var(--display); font-size: 17px; letter-spacing: .04em; }
 .chip:active { background: var(--line); }
 
+/* 16px como mínimo para que iOS no haga zoom al escribir */
+.insults-input {
+  width: 100%; resize: vertical; background: var(--bg); color: var(--text); border: 2px solid var(--line);
+  border-radius: 16px; padding: 12px 14px; font: 16px/1.6 var(--ui); outline: none;
+}
+.insults-input:focus { border-color: var(--yellow); }
+
 /* ---------- Temporizador en marcha ---------- */
 body[data-view=run] { overflow: hidden; }
 .run { height: 100dvh; display: grid; grid-template-rows: auto 1fr auto auto; background: #000; user-select: none; -webkit-user-select: none; }
@@ -227,6 +234,8 @@ body[data-view=run] { overflow: hidden; }
 .run-phase { font-family: var(--display); font-size: clamp(40px, min(15vw, 9vh), 130px); letter-spacing: .03em; line-height: 1; text-transform: uppercase; max-width: 100%; overflow-wrap: anywhere; }
 .run-time { font-family: var(--display); font-size: clamp(96px, min(44vw, 30vh), 380px); line-height: .86; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
 .run-meta { font-family: var(--display); font-size: clamp(16px, 2.6vh, 26px); letter-spacing: .1em; opacity: .72; min-height: 1em; text-transform: uppercase; }
+.run-insult { font-family: var(--display); font-size: clamp(22px, min(8vw, 4.4vh), 48px); letter-spacing: .04em; line-height: 1.05; text-transform: uppercase; max-width: 100%; overflow-wrap: anywhere; }
+.run-insult:empty { display: none; }
 .run-hint { position: absolute; top: 12px; left: 0; right: 0; font-family: var(--display); letter-spacing: .14em; font-size: 18px; opacity: 0; transition: opacity .2s; }
 .run.paused .run-hint { opacity: .8; }
 .run.paused .run-time { animation: pulse 1.4s ease-in-out infinite; }
@@ -279,3 +288,39 @@ body[data-view=run] { overflow: hidden; }
 .ctrl:active { transform: scale(.94); }
 .ctrl.main { width: 86px; height: 86px; border-radius: 26px; background: var(--surface-2); color: var(--green); }
 .ctrl.main svg { width: 42px; height: 42px; stroke-width: 2.6; }
+
+/* ---------- Móvil en horizontal ---------- */
+@media (orientation: landscape) and (max-height: 600px) {
+  .topbar, .list, .edit-body {
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .run {
+    grid-template: "main top" auto "main next" 1fr "main bottom" auto / minmax(0, 1fr) clamp(230px, 34vw, 300px);
+    padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  }
+  .run-top { grid-area: top; padding: calc(8px + var(--safe-t)) 10px 8px; }
+  .run-next { grid-area: next; min-height: 0; text-align: center; padding: 6px 10px; }
+  .next-row { flex-direction: column; align-items: center; gap: 0; }
+  .next-name { font-size: clamp(22px, 9vh, 40px); }
+  .next-time { font-size: clamp(18px, 6.5vh, 30px); line-height: 1; }
+  .run-bottom {
+    grid-area: bottom; grid-template: "controls controls" auto "reps series" auto / 1fr 1fr;
+    row-gap: 8px; padding: 10px 10px calc(8px + var(--safe-b));
+  }
+  .controls { grid-area: controls; justify-content: center; gap: 14px; }
+  .ctrl.main { width: 72px; height: 72px; border-radius: 22px; }
+  .counter-val { font-size: clamp(36px, 13vh, 64px); }
+  .counter-label { margin-top: 0; }
+
+  /* Manos y nombre de la fase en la misma línea; el tiempo ocupa el resto */
+  .run-main { grid-area: main; flex-flow: row wrap; align-content: center; gap: 1vh 2.5vh; padding: 30px 12px 14px; }
+  .run-phase { font-size: clamp(30px, min(13vh, 6vw), 80px); }
+  .run-time, .run-main[data-hand]:not([data-hand='']) .run-time { flex: 0 0 100%; font-size: min(50vh, 26vw); }
+  .run-insult, .run-meta { flex: 0 0 100%; }
+  .run-insult { font-size: clamp(18px, 8vh, 44px); }
+  .run-meta { font-size: clamp(14px, 5vh, 24px); }
+  .run-hint { top: 8px; font-size: 16px; }
+  .run-main .hands, .run-main[data-hand=switch] .hands { height: 18vh; gap: 1.5vh; }
+  .hands .hand b { font-size: 7vh; }
+  .hands-arrow svg { width: 9vh; height: 9vh; }
+}
