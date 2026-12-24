@@ -302,7 +302,7 @@ body[data-view=run] { overflow: hidden; }
 .ctrl.main svg { width: 42px; height: 42px; stroke-width: 2.6; }
 
 /* ---------- Móvil en horizontal ---------- */
-@media (orientation: landscape) and (max-height: 600px) {
+@media (orientation: landscape) and (max-height: 600px), (min-aspect-ratio: 4/3) and (min-width: 900px) and (display-mode: standalone) {
   .topbar, .list, .edit-body {
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
@@ -327,7 +327,7 @@ body[data-view=run] { overflow: hidden; }
   /* Manos y nombre de la fase en la misma línea; el tiempo ocupa el resto */
   .run-main { grid-area: main; flex-flow: row wrap; align-content: center; gap: 1vh 2.5vh; padding: 30px 12px 14px; }
   .run-phase { font-size: clamp(30px, min(13vh, 6vw), 80px); }
-  .run-time, .run-main[data-hand]:not([data-hand='']) .run-time { flex: 0 0 100%; font-size: min(50vh, 26vw); }
+  .run-time, .run-main[data-hand]:not([data-hand='']) .run-time { flex: 0 0 100%; font-size: min(44dvh, 23vw); }
   .run-insult, .run-meta { flex: 0 0 100%; }
   .run-insult { font-size: clamp(18px, 8vh, 44px); }
   .run-meta { font-size: clamp(14px, 5vh, 24px); }
@@ -335,4 +335,21 @@ body[data-view=run] { overflow: hidden; }
   .run-main .hands, .run-main[data-hand=switch] .hands { height: 18vh; gap: 1.5vh; }
   .hands .hand b { font-size: 7vh; }
   .hands-arrow svg { width: 9vh; height: 9vh; }
+}
+
+@media (orientation: landscape) and (max-height: 430px) {
+  .run-top { padding-block: var(--safe-t) 2px; }
+  .run-bottom { padding: 4px 6px calc(4px + var(--safe-b)); row-gap: 4px; }
+  .controls { gap: 10px; }
+  .ctrl.main { width: clamp(44px, 15dvh, 64px); height: clamp(44px, 15dvh, 64px); border-radius: 16px; }
+  .ctrl.main svg { width: 30px; height: 30px; }
+  .counter { display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .counter-val { font-size: 9dvh; }
+  .counter-label { font-size: 13px; }
+  .next-name { font-size: min(7dvh, 4vw); }
+  .run-phase { font-size: min(10dvh, 5vw); }
+  .run-main .hands, .run-main[data-hand=switch] .hands { height: 14dvh; }
+  .run-insult { font-size: 6dvh; }
+  .run-meta { font-size: 4.5dvh; }
+  .live-bar { margin-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
 }
