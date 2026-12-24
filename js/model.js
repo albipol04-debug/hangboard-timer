@@ -124,7 +124,8 @@ export function buildSequence(t) {
         }
         const info = { blockNo: bi + 1, blockCount: blocks.length, rep: r + 1, reps: block.reps,
           repsLeft: block.reps - r, serie: s + 1, series, seriesLeft: series - s };
-        for (const iv of ivs) {
+        for (const [index, iv] of ivs.entries()) {
+          info.interval = index;
           const label = iv.name || DEFAULT_NAMES[iv.kind];
           if (hands && iv.kind === 'work') {
             steps.push({ ...info, name: 'Mano derecha', detail: label, kind: 'work', hand: 'R', duration: iv.duration, color: iv.color });

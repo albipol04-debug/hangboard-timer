@@ -103,6 +103,24 @@ export class Runner {
     this.jump(elapsed > 1500 || this.i === 0 ? this.i : this.i - 1);
   }
 
+  updateSteps(steps) {
+    this.tick();
+    if (this.finished) return false;
+    const keys = ['kind', 'serie', 'blockNo', 'rep', 'interval', 'hand'];
+    const i = steps.findIndex(step => keys.every(k => step[k] === this.step[k]));
+    if (i < 0) return false;
+    const delta = (steps[i].duration - this.step.duration) * 1000;
+    this.steps = steps;
+    this.i = this.announced = i;
+    this.remaining = Math.max(0, this.remaining + delta);
+    this.lastSec = Math.ceil(this.remaining / 1000);
+    if (this.running) {
+      this.endAt = Math.max(performance.now(), this.endAt + delta);
+      this.tick();
+    } else if (!this.remaining) this.next();
+    return true;
+  }
+
   destroy() {
     this._clear();
     this.running = false;

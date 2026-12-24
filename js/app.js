@@ -64,7 +64,7 @@ const handBadge = (side, extra = '') =>
 // ---------- Rutas ----------
 function route() {
   const [, view = '', id = ''] = (location.hash.slice(1) || '/').split('/');
-  if (view !== 'run') stopRun();
+  if (view !== 'run' && runner && (runner.finished || !runner.started)) stopRun();
   closeModal();
   window.scrollTo(0, 0);
   if (view === 'edit') return renderEdit(id);
@@ -75,6 +75,25 @@ function route() {
 }
 
 // ---------- Lista de temporizadores ----------
+function liveBar(edit = false) {
+  if (!runner) return '';
+  return `<div class="live-bar">
+    <button data-act="resume" ${edit ? 'disabled' : ''}><strong id="liveTime"></strong>
+      <small>${edit ? 'Sesión actual' : 'Volver al entrenamiento'}</small></button>
+    ${edit ? '' : '<button data-act="stop">Finalizar</button>'}
+  </div>`;
+}
+
+function paintLive() {
+  const label = document.getElementById('liveTime');
+  if (!label || !runner) return;
+  const text = runner.finished ? '¡Terminado!' :
+    (runner.running ? '' : 'Pausa · ') + runner.step.name + ' · ' + fmt(Math.ceil(runner.remaining / 1000));
+  if (label.textContent !== text) label.textContent = text;
+  const modalTime = document.getElementById('modalTime');
+  if (modalTime && modalTime.textContent !== text) modalTime.textContent = text;
+}
+
 function renderHome() {
   document.body.dataset.view = 'home';
   $app.innerHTML = `
@@ -83,21 +102,30 @@ function renderHome() {
       <div class="brand"><i class="brand-dot"></i>HANG<em>TIMER</em></div>
       <button class="icon-btn" data-act="settings" aria-label="Ajustes">${I.sliders}</button>
     </header>
+    ${liveBar()}
     <main class="list">
       ${timers.length ? timers.map(cardHTML).join('') : '<p class="empty">No tienes temporizadores.<br>Crea uno con el botón +</p>'}
     </main>
     <button class="fab" data-act="new" aria-label="Nuevo temporizador">${I.plus}</button>
   </div>`;
 
+  paintLive();
   $app.onclick = e => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const id = b.closest('[data-id]')?.dataset.id;
     const t = timers.find(x => x.id === id);
     switch (b.dataset.act) {
+      case 'resume': return go('/run/' + runCtl.id);
+      case 'stop':
+        stopRun();
+        return renderHome();
       case 'settings': return openSettings();
       case 'new': return go('/edit/new');
       case 'run':
+        if (runCtl?.id === id) return go('/run/' + id);
+        if (runner && !runner.finished && !confirm('¿Finalizar el entrenamiento actual y empezar otro?')) return;
+        if (runner) stopRun();
         sound.unlock();
         autostart = true;
         return go('/run/' + id);
@@ -111,6 +139,7 @@ function renderHome() {
         return renderHome();
       }
       case 'del':
+        if (runCtl?.id === id) return alert('Finaliza primero el entrenamiento activo.');
         if (confirm(`¿Eliminar «${t.name}»?`)) {
           timers = timers.filter(x => x.id !== id);
           persist();
@@ -149,6 +178,7 @@ function openSettings() {
       <input type="checkbox" data-k="${k}" ${settings[k] ? 'checked' : ''}><i class="switch"></i></label>`;
   openModal(`
     <h3>AJUSTES</h3>
+    ${runner ? '<strong id="modalTime"></strong>' : ''}
     <div>
       ${row('sound', 'Sonido', 'Pitido al cambiar de fase')}
       ${row('countdown', 'Cuenta atrás', 'Pitidos antes de que acabe cada fase')}
@@ -178,6 +208,10 @@ function openSettings() {
       const k = e.target.dataset.k;
       if (!k) return;
       settings[k] = e.target.checked;
+      if (k === 'wakeLock') {
+        if (!settings.wakeLock) releaseWake();
+        else if (runner?.running) requestWake();
+      }
       saveSettings(settings);
     }),
   });
@@ -234,6 +268,7 @@ function renderEdit(id) {
       <h1>${id === 'new' ? 'NUEVO TEMPORIZADOR' : 'EDITAR TEMPORIZADOR'}</h1>
       <button class="icon-btn ok" data-act="save" aria-label="Guardar">${I.check}</button>
     </header>
+    ${liveBar(true)}
     <main class="edit-body">
       <input class="name-input" id="tName" value="${esc(d.name)}" maxlength="40" placeholder="Nombre" aria-label="Nombre">
 
@@ -289,6 +324,7 @@ function renderEdit(id) {
     renderEdit(id);
   };
 
+  paintLive();
   $app.onclick = e => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
@@ -300,6 +336,8 @@ function renderEdit(id) {
         return go('/');
       case 'save': {
         d.name = d.name.trim() || 'Temporizador';
+        if (runCtl?.id === d.id && !runner.finished && !runner.updateSteps(buildSequence(d)) && !runner.finished)
+          alert('La fase actual ya no existe en la nueva configuración. Los cambios se aplicarán al próximo entrenamiento.');
         const i = timers.findIndex(t => t.id === d.id);
         if (i >= 0) timers[i] = d; else timers.push(d);
         persist();
@@ -308,6 +346,7 @@ function renderEdit(id) {
         return go('/');
       }
       case 'delete':
+        if (runCtl?.id === d.id) return alert('Finaliza primero el entrenamiento activo.');
         if (confirm('¿Eliminar este temporizador?')) {
           timers = timers.filter(t => t.id !== d.id);
           persist();
@@ -479,6 +518,7 @@ function openInterval(bi, ii) {
 // ---------- Ventanas (hojas inferiores) ----------
 function openModal(html, { onClick, onMount } = {}) {
   $modal.innerHTML = `<div class="backdrop"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  paintLive();
   const root = $modal.querySelector('.sheet');
   $modal.onclick = e => {
     if (e.target.classList.contains('backdrop')) return closeModal();
@@ -496,10 +536,14 @@ function closeModal() {
 
 // ---------- Pantalla del temporizador ----------
 function renderRun(id) {
+  if (runner && runCtl.id !== id) {
+    if (!runner.finished && !confirm('¿Finalizar el entrenamiento actual?')) return go('/');
+    stopRun();
+  }
   document.body.dataset.view = 'run';
   const t = timers.find(x => x.id === id);
   if (!t) return go('/');
-  const steps = buildSequence(t);
+  const steps = runner?.steps ?? buildSequence(t);
   if (!steps.length) {
     alert('Este temporizador no tiene intervalos.');
     return go('/');
@@ -509,7 +553,7 @@ function renderRun(id) {
   $app.innerHTML = `
   <div class="run" id="run">
     <header class="run-top">
-      <button class="icon-btn" data-act="exit" aria-label="Salir">${I.close}</button>
+      <button class="icon-btn" data-act="exit" aria-label="Volver a la lista">${svg('<path d="M20 12H4m7-7-7 7 7 7"/>')}</button>
       <div class="run-title"><div class="run-name">${esc(t.name)}</div><div class="run-total" id="rTotal"></div></div>
       <button class="icon-btn" data-act="mute" id="rMute" aria-label="Silenciar"></button>
     </header>
@@ -560,6 +604,7 @@ function renderRun(id) {
 
   function paint() {
     const r = runner;
+    if (!el.run.isConnected) return paintLive();
     const st = r.step;
     const nx = r.nextStep;
     const fin = r.finished;
@@ -615,7 +660,7 @@ function renderRun(id) {
     if (settings.vibrate && navigator.vibrate) navigator.vibrate(step.kind === 'work' ? [350] : [120, 80, 120]);
   }
 
-  runner = new Runner(steps, {
+  const hooks = {
     onTick: paint,
     onStep: announce,
     onSecond: (sec, step) => {
@@ -629,7 +674,9 @@ function renderRun(id) {
       if (settings.vibrate && navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 500]);
       releaseWake();
     },
-  });
+  };
+  if (runner) runner.h = hooks;
+  else runner = new Runner(steps, hooks);
 
   const toggle = () => {
     sound.unlock();
@@ -638,6 +685,7 @@ function renderRun(id) {
     paint();
   };
   runCtl = {
+    id,
     toggle,
     prev: () => runner.prev(),
     next: () => runner.next(),
@@ -696,7 +744,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 document.addEventListener('keydown', e => {
-  if (!runCtl || e.target.matches?.('input, textarea')) return;
+  if (!runCtl || document.body.dataset.view !== 'run' || e.target.matches?.('input, textarea')) return;
   const map = { ' ': 'toggle', Enter: 'toggle', ArrowLeft: 'prev', ArrowRight: 'next', Escape: 'exit' };
   const act = map[e.key];
   if (act) {

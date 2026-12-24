@@ -1,3 +1,15 @@
+.live-bar {
+  position: sticky; top: calc(68px + var(--safe-t)); z-index: 4;
+  margin: 0 16px 8px; display: flex; align-items: center;
+  background: #22251a; border: 1px solid #485135; border-radius: 16px;
+}
+.live-bar button { padding: 12px 14px; min-height: 48px; }
+.live-bar button:first-child { flex: 1; text-align: left; opacity: 1; cursor: default; }
+.live-bar button:first-child:enabled { cursor: pointer; }
+.live-bar strong, #modalTime { color: var(--green); font-variant-numeric: tabular-nums; }
+#modalTime { text-align: center; }
+.live-bar small { display: block; margin-top: 3px; }
+.live-bar button[data-act="stop"] { color: #ff9988; font-size: 14px; }
 :root {
   --bg: #0e0e0f;
   --surface: #19191b;
